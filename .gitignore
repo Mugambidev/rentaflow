@@ -1,0 +1,13 @@
+# Ignore environment variables
+.env
+
+# Ignore node_modules (dependencies)
+node_modules/
+
+# Ignore build artifacts (if you add a bundler later)
+dist/
+build/
+
+# Ignore editor/IDE files
+.vscode/
+.idea/
