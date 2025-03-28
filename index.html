@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RentaFlow - Property Management</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/theme.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Add Axios CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header id="navbar">
+      <div class="navbar">
+        <div class="nav-container container">
+          <a href="#/" class="nav-brand" data-nav><i class="fas fa-home"></i> RentaFlow</a>
+          <nav class="nav-links" id="nav-links">
+            <a href="#/" class="nav-link" data-nav>Dashboard</a>
+            <a href="#/payments" class="nav-link" data-nav>Payments</a>
+            <a href="#/messages" class="nav-link" data-nav>Messages</a>
+            <a href="#/visitors" class="nav-link" data-nav>Visitors</a>
+          </nav>
+          <div class="user-menu" id="user-menu">
+            <div class="user-avatar" id="user-initial"></div>
+            <button class="btn btn-outline" id="logout-btn">Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main id="main-content">
+      <div class="loading">Loading RentaFlow...</div>
+    </main>
+  </div>
+
+  <noscript>
+    <p style="text-align: center; padding: 20px;">Please enable JavaScript to use RentaFlow.</p>
+  </noscript>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const navLinks = document.getElementById('nav-links');
+        const userMenu = document.getElementById('user-menu');
+        if (!navLinks || !userMenu) {
+          console.error('Nav links or user menu not found in DOM');
+          return;
+        }
+        if (user) {
+          document.getElementById('user-initial').textContent = user.email[0].toUpperCase();
+          navLinks.style.display = 'flex';
+          userMenu.style.display = 'flex';
+        } else {
+          navLinks.style.display = 'none';
+          userMenu.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Error in inline script:', error);
+      }
+    });
+  </script>
+  <!-- Load only the main entry point -->
+  <script src="./js/app.js" type="module"></script>
+</body>
+</html>
