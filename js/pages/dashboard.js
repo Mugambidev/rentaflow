@@ -1,54 +1,33 @@
-import { apiRequest } from '../api.js';
-import { renderContractCard } from '../components/contractCard.js';
-import { renderUpdateCard } from '../components/updateCard.js';
+import { api, session } from '../api.js';
+import { badge, day, html, money, monthName, page } from '../ui.js';
 
-export function renderDashboard() {
-  const mainContent = document.getElementById('main-content');
-  const user = JSON.parse(localStorage.getItem('user'));
-  mainContent.innerHTML = `
-    <div class="dashboard-header">
-      <div class="dashboard-title">
-        <h1>Dashboard</h1>
-        <p>Welcome back, ${user.email}</p>
-      </div>
-    </div>
-    <div class="stat-cards" id="stats"></div>
-    <div class="dashboard-grid">
-      <div class="dashboard-col" id="contract-card"></div>
-      <div class="dashboard-col" id="updates-card"></div>
-    </div>
-  `;
+const stat = (icon, value, label, link) => html`
+  <a class="stat-card" href="${link}">
+    <div class="stat-card-icon"><i class="fas ${icon}" aria-hidden="true"></i></div>
+    <div class="stat-card-value">${value}</div>
+    <div class="stat-card-label">${label}</div>
+  </a>`;
 
-  apiRequest('get', '/dashboard', { userId: user.id }).then(response => {
-    const data = response.data;
-    document.getElementById('stats').innerHTML = `
-      <div class="stat-card">
-        <div class="stat-card-header">
-          <div class="stat-card-icon"><i class="fas fa-money-bill"></i></div>
-        </div>
-        <div class="stat-card-value">KES ${data.rentDue}</div>
-        <div class="stat-card-label">Rent Due</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-card-header">
-          <div class="stat-card-icon"><i class="fas fa-envelope"></i></div>
-        </div>
-        <div class="stat-card-value">${data.messages}</div>
-        <div class="stat-card-label">Unread Messages</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-card-header">
-          <div class="stat-card-icon"><i class="fas fa-users"></i></div>
-        </div>
-        <div class="stat-card-value">${data.visitors}</div>
-        <div class="stat-card-label">Visitors</div>
-      </div>
-    `;
-    renderContractCard(document.getElementById('contract-card'), data.contract);
-    renderUpdateCard(document.getElementById('updates-card'), [
-      { title: 'Rent Reminder', content: 'Due in 3 days', urgent: true, date: '2025-03-28' },
-    ]);
-  }).catch(error => {
-    console.error('Failed to load dashboard data:', error.response?.data || error.message);
-  });
+export async function dashboard() {
+  const { user } = session;
+  const [data, contracts] = await Promise.all([api('GET', '/dashboard'), api('GET', '/contracts')]);
+  const isOwner = user.role === 'owner';
+  return page(`Hello, ${user.name}`, monthName(data.month), html`
+    <div class="stat-cards">
+      ${stat('fa-money-bill', money(data.rentOutstanding), isOwner ? 'Rent to collect this month' : 'Rent left this month', '#/payments')}
+      ${stat('fa-clock', data.pendingPayments, isOwner ? 'Payments to confirm' : 'Payments awaiting confirmation', '#/payments')}
+      ${stat('fa-envelope', data.unreadMessages, 'Unread messages', '#/messages')}
+      ${stat('fa-users', data.visitorsToday, 'Visitors today', '#/visitors')}
+    </div>
+    <section class="card">
+      <h2 class="card-title">${isOwner ? 'Your properties' : 'Your home'}</h2>
+      ${contracts.length ? contracts.map((contract) => html`
+        <div class="item">
+          <div>
+            <strong>${contract.title}</strong> ${badge(contract.status)}
+            <p class="text-muted">${money(contract.price)} a month, until ${day(contract.endDate)}</p>
+          </div>
+          <span>${isOwner ? contract.tenant || 'No tenant yet' : `Landlord: ${contract.landlord}`}</span>
+        </div>`) : html`<p class="text-muted">No contracts yet. <a href="#/contracts">Add your first one</a>.</p>`}
+    </section>`);
 }

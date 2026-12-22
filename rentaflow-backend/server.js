@@ -1,30 +1,19 @@
-const express = require('express');
 const mongoose = require('mongoose');
-const cors = require('cors');
-require('dotenv').config();
+const config = require('./config');
+const createApp = require('./app');
 
-const app = express();
+async function start() {
+  if (!config.mongoUri) throw new Error('Set MONGO_URI in rentaflow-backend/.env');
+  if (!config.jwtSecret || config.jwtSecret.length < 32) {
+    throw new Error('Set JWT_SECRET in rentaflow-backend/.env to at least 32 random characters');
+  }
+  await mongoose.connect(config.mongoUri);
+  // Wait for unique indexes before accepting sign-ups
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+  createApp().listen(config.port, () => console.log(`RentaFlow is running at http://localhost:${config.port}`));
+}
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Routes
-app.use('/api/auth', require('./routes/authRoutes'));
-app.use('/api/contracts', require('./routes/contractRoutes'));
-app.use('/api/messages', require('./routes/messageRoutes'));
-app.use('/api/payments', require('./routes/paymentRoutes'));
-app.use('/api/visitors', require('./routes/visitorRoutes'));
-app.use('/api/dashboard', require('./routes/dashboardRoutes'));
-
-// MongoDB Connection
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('MongoDB connection error:', err));
-
-// Start Server
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+start().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});
